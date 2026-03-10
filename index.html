@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entrenador de Multiplicaciones</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:linear-gradient(135deg,#2563eb,#22c55e);min-height:100vh}
+.caja{font-family:monospace;font-size:22px;white-space:pre;background:#0f172a;color:#22d3ee;padding:20px;border-radius:12px}
+.reto-grid{display:none;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.reto-item{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;background:#1e293b}
+.ok{background:#16a34a}
+.bad{background:#dc2626}
+</style>
+</head>
+
+<body class="flex flex-col items-center p-6 text-white">
+
+<h1 class="text-4xl font-bold mb-2">✖️ Entrenador de Multiplicaciones</h1>
+<p class="mb-4 opacity-90">Practica como en el cuaderno</p>
+
+<div class="bg-white/10 backdrop-blur-md rounded-2xl shadow-xl p-6 w-full max-w-xl">
+
+<div class="flex gap-3 mb-4 justify-center">
+<button onclick="nuevaMulti(1)" class="bg-blue-500 px-4 py-2 rounded-xl">Multiplicador 1 cifra</button>
+<button onclick="nuevaMulti(2)" class="bg-indigo-500 px-4 py-2 rounded-xl">Multiplicador 2 cifras</button>
+<button onclick="nuevaMulti(3)" class="bg-purple-500 px-4 py-2 rounded-xl">Multiplicador 3 cifras</button>
+</div>
+
+<div class="flex justify-center gap-6 mb-3 text-lg">
+<div>⭐ Aciertos: <span id="aciertos">0</span></div>
+<div>📊 %: <span id="porcentaje">0%</span></div>
+</div>
+
+<div class="w-full bg-gray-700 rounded-full h-4 mb-4">
+<div id="barra" class="bg-green-400 h-4 rounded-full" style="width:0%"></div>
+</div>
+
+<div class="flex justify-center mb-2">
+<button onclick="toggleReto()" class="bg-red-500 px-4 py-2 rounded-xl">🔥 Reto de 10</button>
+</div>
+
+<div id="retoGrid" class="reto-grid"></div>
+
+<div id="operacion" class="text-center text-3xl font-mono mb-6"></div>
+
+<div class="flex justify-center mb-4">
+<div>
+<label>Resultado</label>
+<input id="respuesta" type="number" class="text-black border p-2 rounded w-40 text-center" />
+</div>
+</div>
+
+<div class="flex justify-center gap-4 mb-4">
+<button onclick="comprobar()" class="bg-green-500 px-4 py-2 rounded-xl">Comprobar</button>
+<button id="btnPasos" onclick="mostrarPasos()" class="bg-orange-500 px-4 py-2 rounded-xl">Ver pasos</button>
+</div>
+
+<div id="resultado" class="text-center text-lg"></div>
+
+<div id="pasos" class="caja mt-6"></div>
+
+<div id="medalla" class="text-center text-3xl mt-4"></div>
+
+</div>
+
+<script>
+let a=0
+let b=0
+let resultadoCorrecto=0
+
+let aciertos=0
+let intentos=0
+
+let retoActivo=false
+let retoVisible=false
+let retoIndice=0
+let pasosVisibles=false
+
+const op=document.getElementById("operacion")
+const resp=document.getElementById("respuesta")
+const pasosDiv=document.getElementById("pasos")
+const res=document.getElementById("resultado")
+const aciertosSpan=document.getElementById("aciertos")
+const porcentajeSpan=document.getElementById("porcentaje")
+const barra=document.getElementById("barra")
+const grid=document.getElementById("retoGrid")
+const btnPasos=document.getElementById("btnPasos")
+const medalla=document.getElementById("medalla")
+
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+function nuevaMulti(cifras){
+if(retoActivo) return
+
+a=rand(100,999999)
+b=rand(Math.pow(10,cifras-1),Math.pow(10,cifras)-1)
+
+resultadoCorrecto=a*b
+
+op.textContent=a+" × "+b
+
+resp.value=""
+pasosDiv.textContent=""
+pasosVisibles=false
+btnPasos.textContent="Ver pasos"
+}
+
+function comprobar(){
+let r=Number(resp.value)
+intentos++
+
+let ok=r===resultadoCorrecto
+
+if(ok){
+aciertos++
+res.textContent="✅ Correcto"
+}else{
+res.textContent="❌ Incorrecto"
+}
+
+actualizarStats()
+
+if(retoActivo){
+let item=document.getElementById("reto"+retoIndice)
+
+if(ok){item.classList.add("ok");item.textContent="✓"}
+else{item.classList.add("bad");item.textContent="✕"}
+
+setTimeout(siguienteReto,700)
+}
+}
+
+function actualizarStats(){
+let p=intentos?Math.round((aciertos/intentos)*100):0
+aciertosSpan.textContent=aciertos
+porcentajeSpan.textContent=p+"%"
+}
+
+function toggleReto(){
+
+if(retoVisible){
+
+grid.style.display="none"
+retoVisible=false
+retoActivo=false
+barra.style.width="0%"
+medalla.textContent=""
+return
+}
+
+retoVisible=true
+retoActivo=true
+retoIndice=0
+aciertos=0
+intentos=0
+
+crearGrid()
+actualizarStats()
+barra.style.width="0%"
+
+siguienteReto()
+
+grid.style.display="flex"
+}
+
+function crearGrid(){
+
+grid.innerHTML=""
+
+for(let i=1;i<=10;i++){
+let d=document.createElement("div")
+d.className="reto-item"
+d.id="reto"+i
+
+d.textContent=i
+
+grid.appendChild(d)
+}
+}
+
+function siguienteReto(){
+
+if(retoIndice>=10){
+retoActivo=false
+mostrarMedalla()
+return
+}
+
+retoIndice++
+
+barra.style.width=(retoIndice/10*100)+"%"
+
+let tipo=rand(1,3)
+
+nuevaMulti(tipo)
+}
+
+function mostrarMedalla(){
+let p=intentos?Math.round((aciertos/intentos)*100):0
+
+if(p>=90) medalla.textContent="🥇 Oro"
+else if(p>=70) medalla.textContent="🥈 Plata"
+else if(p>=50) medalla.textContent="🥉 Bronce"
+else medalla.textContent="💪 Sigue practicando"
+}
+
+function mostrarPasos(){
+
+if(pasosVisibles){
+pasosDiv.textContent=""
+pasosVisibles=false
+btnPasos.textContent="Ver pasos"
+return
+}
+
+let aStr=String(a)
+let bStr=String(b)
+
+let texto=""
+
+texto+="  "+aStr+"\n"
+texto+="× "+bStr+"\n"
+texto+="--------\n"
+
+let desplaz=0
+
+for(let i=bStr.length-1;i>=0;i--){
+
+let dig=parseInt(bStr[i])
+let parcial=a*dig
+
+texto+=String(parcial)+" ".repeat(desplaz)+"\n"
+
+desplaz++
+}
+
+if(bStr.length>1){
+texto+="--------\n"
+texto+=resultadoCorrecto+"\n"
+}
+
+pasosDiv.textContent=texto
+pasosVisibles=true
+btnPasos.textContent="Ocultar pasos"
+}
+
+</script>
+
+</body>
+</html>
